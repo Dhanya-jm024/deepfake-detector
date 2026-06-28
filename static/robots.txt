@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /predict
+
+Sitemap: https://deepfake-detector-jmd.loca.lt/sitemap.xml

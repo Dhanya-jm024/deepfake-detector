@@ -1,0 +1,21 @@
+# Ignore local dataset
+dataset/
+
+# Ignore uploads directory
+uploads/
+
+# Ignore temporary downloads or files
+temp.mp4
+test.mp4
+*.log
+
+# Ignore python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
