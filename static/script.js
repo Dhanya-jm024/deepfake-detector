@@ -46,6 +46,7 @@
 
     // ---------- NEW DOM ELEMENTS FOR GEMINI ----------
     const btnGeminiReport = document.getElementById("btn-gemini-report");
+    const btnGeminiSource = document.getElementById("btn-gemini-source");
     const geminiReportBox = document.getElementById("gemini-report-box");
     const geminiReportContent = document.getElementById("gemini-report-content");
 
@@ -321,6 +322,21 @@
             Generate Gemini AI Forensic Report
         `;
 
+        if (data.keyframe_path) {
+            btnGeminiSource.classList.remove("hidden");
+            btnGeminiSource.removeAttribute("disabled");
+            btnGeminiSource.innerHTML = `
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                Find Original Source Video
+            `;
+        } else {
+            btnGeminiSource.classList.add("hidden");
+        }
+
         scanningSection.classList.add("hidden");
         resultsSection.classList.remove("hidden");
 
@@ -525,6 +541,55 @@
                     <line x1="12" y1="22.08" x2="12" y2="12"></line>
                 </svg>
                 Generate Gemini AI Forensic Report
+            `;
+        });
+    });
+
+    // ---------- GEMINI AI ORIGINAL SOURCE FINDER ----------
+    btnGeminiSource.addEventListener("click", function () {
+        if (!currentScanResult || !currentScanResult.keyframe_path) return;
+        
+        btnGeminiSource.setAttribute("disabled", "true");
+        btnGeminiSource.innerHTML = `<span class="sparkle-icon">🔍</span> Searching Web...`;
+
+        fetch("/find-source", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                keyframe_path: currentScanResult.keyframe_path,
+            }),
+        })
+        .then(function (res) {
+            if (!res.ok) throw new Error("Server error or expired keyframe");
+            return res.json();
+        })
+        .then(function (data) {
+            if (data.error) throw new Error(data.error);
+            
+            geminiReportBox.classList.remove("hidden");
+            btnGeminiSource.classList.add("hidden");
+            btnGeminiReport.classList.add("hidden");
+            
+            // Format bold text and clean links
+            var formattedText = data.source_info
+                .replace(/\n\n/g, "</p><p>")
+                .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+                .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank" style="color: var(--accent); text-decoration: underline; font-weight: 500;">$1</a>');
+                
+            geminiReportContent.innerHTML = "<p>" + formattedText + "</p>";
+        })
+        .catch(function (err) {
+            showToast("Failed to find original source: " + err.message, "error");
+            btnGeminiSource.removeAttribute("disabled");
+            btnGeminiSource.innerHTML = `
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="2" y1="12" x2="22" y2="12"></line>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                Find Original Source Video
             `;
         });
     });

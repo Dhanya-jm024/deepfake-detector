@@ -345,11 +345,52 @@ def predict():
                 os.remove(filepath)
                 return jsonify({"error": f"Unsupported file format: {ext}"}), 400
 
+        # Save a keyframe for potential Gemini Source Search
+        keyframe_filename = f"face_{uuid.uuid4().hex}.jpg"
+        keyframe_path = os.path.join(UPLOAD_FOLDER, keyframe_filename)
+        try:
+            if file_type == "video":
+                cap = cv2.VideoCapture(filepath)
+                ret, frame = cap.read()
+                if ret:
+                    h, w = frame.shape[:2]
+                    max_dim = 600
+                    if max(h, w) > max_dim:
+                        scale = max_dim / max(h, w)
+                        frame = cv2.resize(frame, (int(w * scale), int(h * scale)))
+                    cv2.imwrite(keyframe_path, frame)
+                cap.release()
+            else:
+                frame = cv2.imread(filepath)
+                if frame is not None:
+                    h, w = frame.shape[:2]
+                    max_dim = 600
+                    if max(h, w) > max_dim:
+                        scale = max_dim / max(h, w)
+                        frame = cv2.resize(frame, (int(w * scale), int(h * scale)))
+                    cv2.imwrite(keyframe_path, frame)
+        except Exception as e:
+            print(f"⚠️ Warning saving keyframe: {e}")
+
+        # Clean up old temporary face keyframes (older than 10 mins)
+        import time
+        try:
+            for f in os.listdir(UPLOAD_FOLDER):
+                if f.startswith("face_"):
+                    fp = os.path.join(UPLOAD_FOLDER, f)
+                    if os.path.getmtime(fp) < time.time() - 600:
+                        os.remove(fp)
+        except Exception:
+            pass
+
         try:
             if file_type == "video":
                 result = predict_video(filepath)
             else:
                 result = predict_image(filepath)
+
+            if os.path.exists(keyframe_path):
+                result["keyframe_path"] = keyframe_filename
 
             return jsonify(result)
 
@@ -361,6 +402,48 @@ def predict():
     except Exception as e:
         traceback.print_exc()
         return jsonify({"error": f"Server error: {str(e)}"}), 500
+
+
+@app.route("/find-source", methods=["POST"])
+def find_source():
+    try:
+        keyframe_filename = request.json.get("keyframe_path")
+        if not keyframe_filename:
+            return jsonify({"error": "Keyframe path required"}), 400
+
+        # Secure path navigation
+        keyframe_filename = os.path.basename(keyframe_filename)
+        keyframe_path = os.path.join(UPLOAD_FOLDER, keyframe_filename)
+
+        if not os.path.exists(keyframe_path):
+            return jsonify({"error": "Keyframe file expired or not found. Please re-run scan."}), 404
+
+        from PIL import Image
+        img = Image.open(keyframe_path)
+
+        tool = genai.protos.Tool(google_search=genai.protos.Tool.GoogleSearch())
+        model = genai.GenerativeModel("gemini-2.5-flash", tools=[tool])
+
+        prompt = """
+        Analyze this image of a person from a video. 
+        Use Google Search to find the authentic original source video (usually on YouTube, news sites, or official channels). 
+        Identify the person, the context of what they are speaking about, and provide the title, channel name, and the direct URL link to the original video.
+        Format your response cleanly using bold highlights and direct markdown links. If you cannot find the exact match, provide the closest public speech/video of this person.
+        """
+
+        response = model.generate_content([prompt, img])
+
+        # Clean up keyframe file after search
+        try:
+            os.remove(keyframe_path)
+        except Exception:
+            pass
+
+        return jsonify({"source_info": response.text.strip()})
+
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
 
 
 @app.route("/health")

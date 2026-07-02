@@ -1111,6 +1111,13 @@ body {
     text-align: center;
 }
 
+.ai-buttons-group {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
 .btn-gemini {
     display: inline-flex;
     align-items: center;
@@ -1128,6 +1135,26 @@ body {
 
 .btn-gemini:hover {
     box-shadow: 0 8px 24px rgba(177, 47, 247, 0.3);
+    transform: translateY(-1px);
+}
+
+.btn-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #008080, #00d2d2);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    padding: 10px 20px;
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    transition: all var(--transition);
+}
+
+.btn-source:hover {
+    box-shadow: 0 8px 24px rgba(0, 210, 210, 0.3);
     transform: translateY(-1px);
 }
 
