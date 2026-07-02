@@ -14,6 +14,10 @@ from flask_cors import CORS
 from werkzeug.utils import secure_filename
 from facenet_pytorch import MTCNN
 import yt_dlp
+import google.generativeai as genai
+
+# Configure Google Gemini API key
+genai.configure(api_key="AIzaSyDwhT0ugoEs7ciwpuZciy-2QJmhFbzwGHw")
 
 # ==============================
 # APP SETUP
@@ -366,6 +370,63 @@ def health():
         "model": model_name,
         "device": device,
     })
+
+
+@app.route("/chat", methods=["POST"])
+def chat():
+    try:
+        user_message = request.json.get("message")
+        if not user_message:
+            return jsonify({"error": "No message provided"}), 400
+            
+        model = genai.GenerativeModel("gemini-2.5-flash")
+        
+        system_instruction = """You are 'Jarvis', a virtual cybersecurity and AI forensic assistant integrated into the DeepFake Detector app. 
+        You are smart, analytical, and helpful. You explain deepfake concepts, analyze findings, and guide users on verification.
+        Keep your responses concise (1-3 sentences max), professional, with a touch of cinematic J.A.R.V.I.S. personality."""
+        
+        prompt = f"{system_instruction}\n\nUser: {user_message}\nJarvis:"
+        response = model.generate_content(prompt)
+        
+        return jsonify({"response": response.text.strip()})
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/ai-report", methods=["POST"])
+def ai_report():
+    try:
+        data = request.json
+        result = data.get("result")
+        confidence = data.get("confidence")
+        model_name = data.get("model")
+        frames_analyzed = data.get("frames_analyzed", 1)
+        faces_detected = data.get("faces_detected", 1)
+
+        if not result or not confidence:
+            return jsonify({"error": "Result and confidence are required"}), 400
+
+        model = genai.GenerativeModel("gemini-2.5-flash")
+        prompt = f"""
+        You are a virtual forensic expert writing a deepfake verification report.
+        Scan Findings:
+        - Overall Classification: {result}
+        - AI Confidence Score: {confidence}%
+        - Model Backbone: {model_name}
+        - Total Frames Scanned: {frames_analyzed}
+        - Faces Verified: {faces_detected}
+
+        Provide a clinical, engaging, and professional forensic breakdown (2 short paragraphs).
+        If FAKE, outline the probability of visual artifacts, boundary blending inconsistencies, or unnatural expressions.
+        If REAL, summarize why the frames appear authentic and how the scoring validates authenticity.
+        End with a quick clinical summary/action item for verification. Keep it formatting-clean, using a few bold highlights.
+        """
+        response = model.generate_content(prompt)
+        return jsonify({"report": response.text.strip()})
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
 
 
 # ==============================

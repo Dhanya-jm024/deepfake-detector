@@ -168,6 +168,27 @@
                             <span class="legend-line">— 50% threshold</span>
                         </div>
                     </div>
+
+                    <!-- Gemini AI Report Section -->
+                    <div id="ai-report-section" class="ai-report-section">
+                        <button id="btn-gemini-report" class="btn-primary btn-gemini">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                            </svg>
+                            Generate Gemini AI Forensic Report
+                        </button>
+                        <div id="gemini-report-box" class="gemini-report-box hidden">
+                            <div class="report-header">
+                                <span class="sparkle-icon">✨</span>
+                                <h4>Gemini Forensic Analysis</h4>
+                            </div>
+                            <div id="gemini-report-content" class="gemini-report-content">
+                                <!-- AI report content will go here -->
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -208,6 +229,42 @@
         <footer class="footer">
             <p>&copy; 2026 DeepFake Detector • Powered by Deep Learning</p>
         </footer>
+    </div>
+
+    <!-- Jarvis AI Floating Assistant -->
+    <div id="jarvis-container" class="jarvis-container">
+        <!-- Chat window -->
+        <div id="jarvis-chat-window" class="jarvis-chat-window hidden">
+            <div class="chat-header">
+                <div class="chat-header-title">
+                    <span class="pulse-dot"></span>
+                    <h4>Jarvis • AI Assistant</h4>
+                </div>
+                <button id="btn-close-chat" class="btn-close-chat">&times;</button>
+            </div>
+            <div id="chat-messages" class="chat-messages">
+                <div class="chat-message assistant">
+                    <p>Greetings. I am Jarvis, your virtual AI forensic assistant. How can I help you today?</p>
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" placeholder="Ask Jarvis..." autocomplete="off">
+                <button id="btn-send-chat" class="btn-send-chat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Toggle button -->
+        <button id="jarvis-chat-btn" class="jarvis-chat-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="28" height="28">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span id="chat-badge" class="chat-badge">1</span>
+        </button>
     </div>
 
     <!-- Toast container -->

@@ -39,9 +39,23 @@
     const toastContainer = document.getElementById("toast-container");
 
     let selectedFile = null;
+    let currentScanResult = null;
     const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
     const HISTORY_KEY = "deepfake_history";
     const MAX_HISTORY = 10;
+
+    // ---------- NEW DOM ELEMENTS FOR GEMINI ----------
+    const btnGeminiReport = document.getElementById("btn-gemini-report");
+    const geminiReportBox = document.getElementById("gemini-report-box");
+    const geminiReportContent = document.getElementById("gemini-report-content");
+
+    const jarvisChatBtn = document.getElementById("jarvis-chat-btn");
+    const jarvisChatWindow = document.getElementById("jarvis-chat-window");
+    const btnCloseChat = document.getElementById("btn-close-chat");
+    const chatMessages = document.getElementById("chat-messages");
+    const chatInput = document.getElementById("chat-input");
+    const btnSendChat = document.getElementById("btn-send-chat");
+    const chatBadge = document.getElementById("chat-badge");
 
     // ---------- TOAST NOTIFICATIONS ----------
     function showToast(message, type) {
@@ -145,6 +159,7 @@
         previewImage.src = "";
         previewVideo.src = "";
         urlInput.value = "";
+        currentScanResult = null;
 
         // Show upload section
         uploadSection.classList.remove("hidden");
@@ -293,6 +308,19 @@
 
     // ---------- SHOW RESULTS ----------
     function showResults(data, filename) {
+        currentScanResult = data;
+        geminiReportBox.classList.add("hidden");
+        btnGeminiReport.classList.remove("hidden");
+        btnGeminiReport.removeAttribute("disabled");
+        btnGeminiReport.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            Generate Gemini AI Forensic Report
+        `;
+
         scanningSection.classList.add("hidden");
         resultsSection.classList.remove("hidden");
 
@@ -450,6 +478,136 @@
         renderHistory();
         showToast("History cleared", "success");
     });
+
+    // ---------- GEMINI AI REPORT ----------
+    btnGeminiReport.addEventListener("click", function () {
+        if (!currentScanResult) return;
+        
+        btnGeminiReport.setAttribute("disabled", "true");
+        btnGeminiReport.innerHTML = `<span class="sparkle-icon">✨</span> Generating report...`;
+
+        fetch("/ai-report", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                result: currentScanResult.result,
+                confidence: currentScanResult.confidence,
+                model: currentScanResult.model,
+                frames_analyzed: currentScanResult.frames_analyzed,
+                faces_detected: currentScanResult.faces_detected,
+            }),
+        })
+        .then(function (res) {
+            if (!res.ok) throw new Error("Server error");
+            return res.json();
+        })
+        .then(function (data) {
+            if (data.error) throw new Error(data.error);
+            
+            geminiReportBox.classList.remove("hidden");
+            btnGeminiReport.classList.add("hidden");
+            
+            // Render markdown-like bold highlights into HTML
+            var formattedText = data.report
+                .replace(/\n\n/g, "</p><p>")
+                .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+            geminiReportContent.innerHTML = "<p>" + formattedText + "</p>";
+        })
+        .catch(function (err) {
+            showToast("Failed to generate AI report: " + err.message, "error");
+            btnGeminiReport.removeAttribute("disabled");
+            btnGeminiReport.innerHTML = `
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                </svg>
+                Generate Gemini AI Forensic Report
+            `;
+        });
+    });
+
+    // ---------- JARVIS AI ASSISTANT CHAT ----------
+    jarvisChatBtn.addEventListener("click", function () {
+        jarvisChatWindow.classList.toggle("hidden");
+        chatBadge.classList.add("hidden");
+        if (!jarvisChatWindow.classList.contains("hidden")) {
+            chatInput.focus();
+        }
+    });
+
+    btnCloseChat.addEventListener("click", function () {
+        jarvisChatWindow.classList.add("hidden");
+    });
+
+    btnSendChat.addEventListener("click", sendChatMessage);
+    chatInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+            sendChatMessage();
+        }
+    });
+
+    function sendChatMessage() {
+        var text = chatInput.value.trim();
+        if (!text) return;
+
+        // Render user message
+        appendChatMessage(text, "user");
+        chatInput.value = "";
+
+        // Show typing indicator
+        var typingDiv = document.createElement("div");
+        typingDiv.className = "chat-message assistant typing";
+        typingDiv.innerHTML = `
+            <div class="typing-bubble">
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+            </div>
+        `;
+        chatMessages.appendChild(typingDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ message: text }),
+        })
+        .then(function (res) {
+            if (!res.ok) throw new Error("Server error");
+            return res.json();
+        })
+        .then(function (data) {
+            // Remove typing indicator
+            if (typingDiv.parentNode) typingDiv.parentNode.removeChild(typingDiv);
+
+            if (data.error) throw new Error(data.error);
+
+            appendChatMessage(data.response, "assistant");
+        })
+        .catch(function (err) {
+            if (typingDiv.parentNode) typingDiv.parentNode.removeChild(typingDiv);
+            appendChatMessage("Forgive me, my connection to the matrix was interrupted. Please try again.", "assistant");
+        });
+    }
+
+    function appendChatMessage(text, sender) {
+        var div = document.createElement("div");
+        div.className = "chat-message " + sender;
+        div.textContent = text;
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        // If chat window is hidden, increment badge
+        if (sender === "assistant" && jarvisChatWindow.classList.contains("hidden")) {
+            chatBadge.textContent = "1";
+            chatBadge.classList.remove("hidden");
+        }
+    }
 
     // ---------- INIT ----------
     renderHistory();
